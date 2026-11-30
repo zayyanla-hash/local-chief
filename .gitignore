@@ -1,0 +1,36 @@
+# Dependencies & Build Artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Private Local Overlay & Secrets (never commit!)
+.env
+.env.*
+*.local.*
+.local-chief/
+contacts.yaml
+status.json
+audit.jsonl*
+digest_queue.jsonl
+approvals.json
+burst_state.json
+style_examples/
+workspaces/
+agents/
+
+# SQLite / Messages DB snapshots
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+
+# macOS / Editors
+.DS_Store
+.vscode/
+.idea/

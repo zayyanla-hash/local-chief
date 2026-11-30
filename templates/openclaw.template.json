@@ -1,0 +1,177 @@
+{
+  "agents": {
+    "ownership": "explicit",
+    "defaults": {
+      "workspace": "{{OVERLAY_DIR}}/workspaces/chief",
+      "workspaceFileMode": "0600",
+      "model": {
+        "primary": "local/ternary-bonsai-2.5-27b",
+        "fallbacks": []
+      }
+    },
+    "entries": {
+      "chief": {
+        "name": "Chief",
+        "description": "Privileged personal chief of staff on private user channel (calendar, inbox, MEMORY.md, Tier 2 approvals).",
+        "workspace": "{{OVERLAY_DIR}}/workspaces/chief",
+        "workspaceFileMode": "0600",
+        "agentDir": "{{OVERLAY_DIR}}/agents/chief/agent",
+        "model": {
+          "primary": "local/ternary-bonsai-2.5-27b",
+          "fallbacks": []
+        },
+        "skills": [
+          "proactive-checkin",
+          "memory-forget"
+        ],
+        "memory": {
+          "search": {
+            "enabled": true,
+            "rememberAcrossConversations": true
+          }
+        }
+      },
+      "proxy": {
+        "name": "iMessage Proxy",
+        "description": "Sandboxed per-contact iMessage ghostwriter with zero tools, zero skills, and deterministic MCP Guard post-validation.",
+        "workspace": "{{OVERLAY_DIR}}/workspaces/proxy",
+        "workspaceFileMode": "0600",
+        "agentDir": "{{OVERLAY_DIR}}/agents/proxy/agent",
+        "model": {
+          "primary": "local/ternary-bonsai-2.5-27b",
+          "fallbacks": []
+        },
+        "params": {
+          "maxTokens": 768
+        },
+        "skills": [],
+        "tools": {
+          "profile": "minimal",
+          "allow": [],
+          "deny": [
+            "*"
+          ]
+        },
+        "memory": {
+          "search": {
+            "enabled": false,
+            "rememberAcrossConversations": false
+          }
+        },
+        "newSessionPermissionMode": "read-only",
+        "experimental": {
+          "localModelLean": true
+        }
+      }
+    }
+  },
+  "models": {
+    "providers": {
+      "local": {
+        "name": "Local llama-server (Metal)",
+        "baseUrl": "http://127.0.0.1:8080/v1",
+        "api": "openai-completions",
+        "apiKey": "local-llama-server",
+        "models": [
+          {
+            "id": "ternary-bonsai-2.5-27b",
+            "name": "Ternary Bonsai 2.5 27B (Local)",
+            "reasoning": true,
+            "input": [
+              "text"
+            ],
+            "contextWindow": 4096,
+            "maxTokens": 768
+          },
+          {
+            "id": "ternary-bonsai-2-9b",
+            "name": "Ternary Bonsai 2 9B (Fallback)",
+            "reasoning": true,
+            "input": [
+              "text"
+            ],
+            "contextWindow": 4096,
+            "maxTokens": 768
+          }
+        ]
+      }
+    }
+  },
+  "channels": {
+    "imessage": {
+      "enabled": true,
+      "cliPath": "{{IMSG_PATH}}",
+      "dbPath": "{{CHAT_DB_PATH}}",
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "{{IMESSAGE_ALLOWLIST_PLACEHOLDER}}"
+      ],
+      "groupPolicy": "allowlist",
+      "groups": {
+        "*": {
+          "requireMention": true
+        }
+      },
+      "sendTransport": "applescript",
+      "configWrites": false,
+      "includeAttachments": false
+    },
+    "telegram": {
+      "enabled": true,
+      "botToken": "{{TELEGRAM_BOT_TOKEN}}",
+      "dmPolicy": "allowlist",
+      "allowFrom": [
+        "{{TELEGRAM_USER_ID}}"
+      ],
+      "groupPolicy": "disabled",
+      "configWrites": false
+    }
+  },
+  "bindings": [
+    {
+      "type": "route",
+      "agentId": "chief",
+      "comment": "Route user-only Telegram thread to privileged chief agent",
+      "match": {
+        "channel": "telegram"
+      }
+    },
+    {
+      "type": "route",
+      "agentId": "proxy",
+      "comment": "Route allowlisted iMessage senders to sandboxed proxy agent",
+      "match": {
+        "channel": "imessage"
+      }
+    }
+  ],
+  "mcp": {
+    "servers": {
+      "local-chief-guard": {
+        "enabled": true,
+        "command": "node",
+        "args": [
+          "{{REPO_DIR}}/dist/src/guard/mcpServer.js"
+        ],
+        "env": {
+          "LOCAL_CHIEF_HOME": "{{OVERLAY_DIR}}"
+        }
+      }
+    }
+  },
+  "logging": {
+    "maxFileBytes": 5242880
+  },
+  "transcripts": {
+    "enabled": false
+  },
+  "session": {
+    "maintenance": {
+      "mode": "enforce",
+      "maxDiskBytes": "25mb",
+      "coldStorage": {
+        "enabled": false
+      }
+    }
+  }
+}
